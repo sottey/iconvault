@@ -1,0 +1,26 @@
+{{ define "content" }}
+<h2 class="text-xl font-semibold mb-4">Edit Icon Metadata</h2>
+
+<div class="bg-white shadow rounded p-4 space-y-4">
+  <img src="/static/{{ .Path }}" alt="{{ .Filename }}" class="max-h-96 object-contain mx-auto">
+
+  <p class="text-sm font-semibold">Filename: {{ .Filename }}</p>
+  <p class="text-sm">Path: {{ .Path }}</p>
+  <p class="text-sm">Type: {{ .Extension }}</p>
+
+  <form method="post" class="space-y-4">
+    <div>
+      <label class="block text-sm font-medium">Tags (comma-separated)</label>
+      <input type="text" name="tags" value="{{ .Tags }}" class="w-full border rounded px-3 py-2">
+    </div>
+    <div>
+      <label class="block text-sm font-medium">Description</label>
+      <textarea name="description" class="w-full border rounded px-3 py-2" rows="3">{{ .Description }}</textarea>
+    </div>
+    <div class="flex space-x-2">
+      <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Save</button>
+      <a href="/" class="bg-gray-400 text-white px-4 py-2 rounded hover:bg-gray-500">Cancel</a>
+    </div>
+  </form>
+</div>
+{{ end }}

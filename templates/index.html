@@ -1,0 +1,58 @@
+{{ define "content" }}
+<h2 class="text-xl font-semibold mb-4">Search Icons</h2>
+<form method="get" action="/search" class="bg-white shadow p-4 rounded space-y-4">
+  <input type="text" name="q" placeholder="Search by filename, tags, or description" class="w-full border rounded px-3 py-2" />
+
+  <div class="flex space-x-4">
+    <label class="flex items-center space-x-2">
+      <input type="checkbox" name="type" value="png" class="form-checkbox" /> <span>PNG</span>
+    </label>
+    <label class="flex items-center space-x-2">
+      <input type="checkbox" name="type" value="svg" class="form-checkbox" /> <span>SVG</span>
+    </label>
+    <label class="flex items-center space-x-2">
+      <input type="checkbox" name="type" value="webp" class="form-checkbox" /> <span>WEBP</span>
+    </label>
+    <label class="flex items-center space-x-2">
+      <input type="checkbox" name="type" value="ico" class="form-checkbox" /> <span>ICO</span>
+    </label>
+    <label class="flex items-center space-x-2">
+      <input type="checkbox" name="type" value="jpeg" class="form-checkbox" /> <span>JPEG</span>
+    </label>
+    <label class="flex items-center space-x-2">
+      <input type="checkbox" name="type" value="jpg" class="form-checkbox" /> <span>JPG</span>
+    </label>
+  </div>
+
+  <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Search</button>
+</form>
+<form id="pageSizeForm" method="get" style="margin-bottom: 1em;">
+  <label for="size">Items per page:</label>
+  <select name="size" id="size" onchange="document.getElementById('pageSizeForm').submit()">
+    <option value="25" {{if eq .PageSize 25}}selected{{end}}>25</option>
+    <option value="50" {{if eq .PageSize 50}}selected{{end}}>50</option>
+    <option value="100" {{if eq .PageSize 100}}selected{{end}}>100</option>
+    <option value="250" {{if eq .PageSize 250}}selected{{end}}>250</option>
+    <option value="500" {{if eq .PageSize 500}}selected{{end}}>500</option>
+  </select>
+  <input type="hidden" name="page" value="{{.Page}}">
+</form>
+
+<div class="pagination">
+  {{if gt .Page 1}}
+    <a href="/?page={{sub .Page 1}}&size={{.PageSize}}">Previous</a>
+  {{end}}
+
+  {{range .Pages}}
+    {{if eq . $.Page}}
+      <strong>{{.}}</strong>
+    {{else}}
+      <a href="/?page={{.}}&size={{$.PageSize}}">{{.}}</a>
+    {{end}}
+  {{end}}
+
+  {{if lt .Page .TotalPages}}
+    <a href="/?page={{add .Page 1}}&size={{.PageSize}}">Next</a>
+  {{end}}
+</div>
+{{ end }}
