@@ -44,7 +44,7 @@
 <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
   {{ range .Icons }}
   <div class="bg-white shadow rounded p-2 flex flex-col items-center">
-    <img src="/static/{{ .Path }}" alt="{{ .Filename }}" class="max-h-40 object-contain mb-2 bg-gray-200">
+    <img src="/static/{{ .Path }}" alt="{{ .Filename }}" class="{{if eq .Extension "svg"}}h-40 w-40 {{end}}max-h-40 object-contain mb-2 bg-gray-200">
     <p class="text-sm font-semibold">{{ .Filename }}</p>
     <p class="text-xs text-gray-500">{{ .Tags }}</p>
     <p class="text-xs text-gray-500">{{ .Description }}</p>
