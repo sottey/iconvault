@@ -1,78 +1,81 @@
-{{ define "content" }}
-<h2 class="text-xl font-semibold mb-4">Search Icons</h2>
-<form method="get" action="/search" class="bg-white shadow p-4 rounded space-y-4">
-  <input type="text" name="q" placeholder="Search by filename, tags, or description" class="w-full border rounded px-3 py-2" />
-
-  <div class="flex space-x-4">
-    <label class="flex items-center space-x-2">
-      <input type="checkbox" name="type" value="png" class="form-checkbox" /> <span>PNG</span>
-    </label>
-    <label class="flex items-center space-x-2">
-      <input type="checkbox" name="type" value="svg" class="form-checkbox" /> <span>SVG</span>
-    </label>
-    <label class="flex items-center space-x-2">
-      <input type="checkbox" name="type" value="webp" class="form-checkbox" /> <span>WEBP</span>
-    </label>
-    <label class="flex items-center space-x-2">
-      <input type="checkbox" name="type" value="ico" class="form-checkbox" /> <span>ICO</span>
-    </label>
-    <label class="flex items-center space-x-2">
-      <input type="checkbox" name="type" value="jpeg" class="form-checkbox" /> <span>JPEG</span>
-    </label>
-    <label class="flex items-center space-x-2">
-      <input type="checkbox" name="type" value="jpg" class="form-checkbox" /> <span>JPG</span>
-    </label>
-  </div>
-
-  <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Search</button>
-</form>
-<form id="pageSizeForm" method="get" style="margin-bottom: 1em;">
-  <label for="size">Items per page:</label>
-  <select name="size" id="size" onchange="document.getElementById('pageSizeForm').submit()">
-    <option value="25" {{if eq .PageSize 25}}selected{{end}}>25</option>
-    <option value="50" {{if eq .PageSize 50}}selected{{end}}>50</option>
-    <option value="100" {{if eq .PageSize 100}}selected{{end}}>100</option>
-    <option value="250" {{if eq .PageSize 250}}selected{{end}}>250</option>
-    <option value="500" {{if eq .PageSize 500}}selected{{end}}>500</option>
-  </select>
-  <input type="hidden" name="page" value="{{.Page}}">
-</form>
-
-{{ if not .Icons }}
-<p class="text-gray-500">No icons found.</p>
-{{ else }}
-<div class="grid grid-cols-2 md:grid-cols-3 gap-4">
-  {{ range .Icons }}
-  <div class="bg-white shadow rounded p-2 flex flex-col items-center">
-    <img src="/static/{{ .Path }}" alt="{{ .Filename }}" class="{{if eq .Extension "svg"}}h-40 w-40 {{end}}max-h-40 object-contain mb-2 bg-gray-200">
-    <p class="text-sm font-semibold">{{ .Filename }}</p>
-    <p class="text-xs text-gray-500">{{ .Tags }}</p>
-    <p class="text-xs text-gray-500">{{ .Description }}</p>
-    <a href="/edit/{{ .ID }}" class="mt-2 inline-block bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 text-xs">Edit</a>
-  </div>
-  {{ end }}
-</div>
+{{ define "assets" }}
+<link rel="stylesheet" href="/assets/gallery.css">
+<script defer src="/assets/gallery.js"></script>
 {{ end }}
 
-<div class="pagination">
-  {{if gt .Page 1}}
-    <a href="/?page=1&size={{.PageSize}}" aria-label="First page">&lt;&lt;</a>
-  {{else}}
-    <span aria-disabled="true" aria-label="First page">&lt;&lt;</span>
-  {{end}}
+{{ define "body" }}
+<header>
+  <form id="search" action="/search" method="get" role="search">
+    <div class="top">
+      <a class="brand" href="/"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true"><rect width="11" height="11" rx="3"/><rect y="15" width="11" height="11" rx="3"/><rect x="15" y="15" width="11" height="11" rx="3"/><circle cx="20.5" cy="5.5" r="5.5"/></svg>IconVault</a>
+      <div class="query">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+        <input id="q" name="q" value="{{.Query}}" aria-label="Search icons" placeholder="Search by filename, tags, or description" autocomplete="off">
+        <kbd class="live">/</kbd>
+        <button class="live" id="clear" type="button" aria-label="Clear search">×</button>
+      </div>
+      <button class="fallback" type="submit">Search</button>
+      <div class="live display">
+        <label for="background">Canvas</label>
+        <select id="background"><option value="white">White</option><option value="dark">Dark</option><option value="checks">Checkerboard</option></select>
+        <label for="scale">Size</label>
+        <input id="scale" type="range" min="32" max="160" step="8" value="80">
+      </div>
+    </div>
+    <div class="filters">
+      <div role="group" aria-label="File formats">
+        <button class="live" type="button" id="all">All</button>
+        {{ range .Formats }}
+        <label><input type="checkbox" name="type" value="{{.}}" {{if inSlice . $.Types}}checked{{end}}><span>{{.}}</span></label>
+        {{ end }}
+      </div>
+      <label>Items per page:
+        <select name="size" id="size">
+          {{if and (ne .PageSize 25) (ne .PageSize 50) (ne .PageSize 100) (ne .PageSize 250) (ne .PageSize 500)}}<option selected>{{.PageSize}}</option>{{end}}
+          <option {{if eq .PageSize 25}}selected{{end}}>25</option>
+          <option {{if eq .PageSize 50}}selected{{end}}>50</option>
+          <option {{if eq .PageSize 100}}selected{{end}}>100</option>
+          <option {{if eq .PageSize 250}}selected{{end}}>250</option>
+          <option {{if eq .PageSize 500}}selected{{end}}>500</option>
+        </select>
+      </label>
+    </div>
+  </form>
+</header>
+<main>
+  <p id="error" role="alert"></p>
+  <div id="results">{{ template "results" . }}</div>
+</main>
+{{ end }}
 
+{{ define "results" }}
+<p id="count" role="status">{{.Total}} {{if eq .Total 1}}icon{{else}}icons{{end}}</p>
+{{ if not .Icons }}
+<div class="empty">No results found. Try fewer words or <a href="/">clear all filters</a>.</div>
+{{ end }}
+<div id="grid">
+  {{ range .Icons }}
+  <a class="tile" href="/edit/{{ .ID }}" title="{{.Filename}}{{if .Tags}} · {{.Tags}}{{end}}{{if .Description}} · {{.Description}}{{end}}">
+    <span class="preview"><img src="/static/{{ .Path }}" alt="{{ .Filename }}" loading="lazy"><span>Edit</span></span>
+    <span class="filename" aria-hidden="true">{{.Filename}}</span>
+  </a>
+  {{ end }}
+</div>
+<nav aria-label="Gallery pages">
+  {{if gt .Page 1}}
+    <a class="fallback" href="{{.PageURL}}&page=1" aria-label="First page">&lt;&lt;</a>
+    <a class="live" href="{{.PageURL}}&page={{sub .Page 1}}">Previous page</a>
+  {{end}}
   {{range .Pages}}
     {{if eq . $.Page}}
       <span aria-current="page" aria-disabled="true">{{.}}</span>
     {{else}}
-      <a href="/?page={{.}}&size={{$.PageSize}}">{{.}}</a>
+      <a class="fallback" href="{{$.PageURL}}&page={{.}}">{{.}}</a>
     {{end}}
   {{end}}
-
   {{if lt .Page .TotalPages}}
-    <a href="/?page={{.TotalPages}}&size={{.PageSize}}" aria-label="Last page">&gt;&gt;</a>
-  {{else}}
-    <span aria-disabled="true" aria-label="Last page">&gt;&gt;</span>
+    <a id="more" class="live" href="{{.PageURL}}&page={{add .Page 1}}">Load more</a>
+    <a class="fallback" href="{{.PageURL}}&page={{.TotalPages}}" aria-label="Last page">&gt;&gt;</a>
   {{end}}
-</div>
+</nav>
 {{ end }}
