@@ -39,6 +39,9 @@ func ScanAndSync(db *sql.DB, root string, allowed map[string]bool) error {
 		if info.IsDir() {
 			return nil
 		}
+		if strings.HasPrefix(info.Name(), ".") {
+			return nil
+		}
 
 		ext := strings.ToLower(filepath.Ext(path))
 		if !allowed[ext] {

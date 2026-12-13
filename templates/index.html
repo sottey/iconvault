@@ -38,21 +38,41 @@
   <input type="hidden" name="page" value="{{.Page}}">
 </form>
 
+{{ if not .Icons }}
+<p class="text-gray-500">No icons found.</p>
+{{ else }}
+<div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+  {{ range .Icons }}
+  <div class="bg-white shadow rounded p-2 flex flex-col items-center">
+    <img src="/static/{{ .Path }}" alt="{{ .Filename }}" class="max-h-40 object-contain mb-2 bg-gray-200">
+    <p class="text-sm font-semibold">{{ .Filename }}</p>
+    <p class="text-xs text-gray-500">{{ .Tags }}</p>
+    <p class="text-xs text-gray-500">{{ .Description }}</p>
+    <a href="/edit/{{ .ID }}" class="mt-2 inline-block bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 text-xs">Edit</a>
+  </div>
+  {{ end }}
+</div>
+{{ end }}
+
 <div class="pagination">
   {{if gt .Page 1}}
-    <a href="/?page={{sub .Page 1}}&size={{.PageSize}}">Previous</a>
+    <a href="/?page=1&size={{.PageSize}}" aria-label="First page">&lt;&lt;</a>
+  {{else}}
+    <span aria-disabled="true" aria-label="First page">&lt;&lt;</span>
   {{end}}
 
   {{range .Pages}}
     {{if eq . $.Page}}
-      <strong>{{.}}</strong>
+      <span aria-current="page" aria-disabled="true">{{.}}</span>
     {{else}}
       <a href="/?page={{.}}&size={{$.PageSize}}">{{.}}</a>
     {{end}}
   {{end}}
 
   {{if lt .Page .TotalPages}}
-    <a href="/?page={{add .Page 1}}&size={{.PageSize}}">Next</a>
+    <a href="/?page={{.TotalPages}}&size={{.PageSize}}" aria-label="Last page">&gt;&gt;</a>
+  {{else}}
+    <span aria-disabled="true" aria-label="Last page">&gt;&gt;</span>
   {{end}}
 </div>
 {{ end }}

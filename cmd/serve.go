@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"html/template"
 	"log"
 	"net/http"
 	"os"
@@ -69,18 +68,7 @@ var ServeCmd = &cobra.Command{
 		}
 
 		// Load HTML templates
-		tmpl := template.Must(template.New("").Funcs(template.FuncMap{
-			"add": func(a, b int) int { return a + b },
-			"sub": func(a, b int) int { return a - b },
-			"inSlice": func(val string, list []string) bool {
-				for _, v := range list {
-					if v == val {
-						return true
-					}
-				}
-				return false
-			},
-		}).ParseGlob("templates/*.html"))
+		tmpl := handlers.ParseTemplates("templates/layout.html", "templates/index.html")
 
 		// Set up router
 		r := chi.NewRouter()

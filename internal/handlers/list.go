@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bytes"
 	"database/sql"
 	"fmt"
 	"html/template"
@@ -87,10 +88,7 @@ func ListIconsHandler(db *sql.DB, tmpl *template.Template) http.HandlerFunc {
 
 		fmt.Printf("Handler values - Page: %d, PageSize: %d, TotalPages: %d\n", page, size, totalPages)
 
-		var pages []int
-		for i := 1; i <= totalPages; i++ {
-			pages = append(pages, i)
-		}
+		pages := pageNumbers(page, totalPages)
 
 		// Render
 		data := ListPageData{
@@ -102,10 +100,13 @@ func ListIconsHandler(db *sql.DB, tmpl *template.Template) http.HandlerFunc {
 			Pages:      pages,
 		}
 
-		// err = tmpl.ExecuteTemplate(w, "list.html", data)
-		err = tmpl.ExecuteTemplate(w, "layout", data)
+		var rendered bytes.Buffer
+		err = tmpl.ExecuteTemplate(&rendered, "layout", data)
 		if err != nil {
 			http.Error(w, "Template error: "+err.Error(), http.StatusInternalServerError)
+			return
 		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = rendered.WriteTo(w)
 	}
 }
