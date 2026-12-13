@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -94,37 +95,22 @@ func rank(icon Icon, terms []string, compact string) int {
 
 const iconColumns = "SELECT id, path, filename, extension, coalesce(tags,''), coalesce(description,'') FROM icons"
 
-// Filter formats in SQLite. Text searches need the complete candidate set
-// so relevance and the fuzzy fallback are consistent across pages.
+type match struct {
+	icon    Icon
+	variant variant
+	score   int
+}
+
+// Collect filter choices before filtering, then rank and group before pagination.
 func galleryPage(ctx context.Context, db *sql.DB, data *ListPageData) error {
-	where := ""
-	var args []any
-	if len(data.Types) > 0 {
-		where = " WHERE extension IN (" + strings.Repeat("?,", len(data.Types)-1) + "?)"
-		for _, t := range data.Types {
-			args = append(args, t)
-		}
-	}
-	terms := words(data.Query)
-	compact := strings.Join(terms, "")
-	query := iconColumns + where + " ORDER BY id"
-	if len(terms) == 0 {
-		if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM icons"+where, args...).Scan(&data.Total); err != nil {
-			return err
-		}
-		query += " LIMIT ? OFFSET ?"
-		args = append(args, data.PageSize, data.offset())
-	}
-	rows, err := db.QueryContext(ctx, query, args...)
+	rows, err := db.QueryContext(ctx, iconColumns+" ORDER BY id")
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
-
-	type match struct {
-		icon  Icon
-		score int
-	}
+	terms := words(data.Query)
+	compact := strings.Join(terms, "")
+	collections, resolutions := map[string]bool{}, map[string]bool{}
 	var matches []match
 	strong := 0
 	for rows.Next() {
@@ -132,29 +118,55 @@ func galleryPage(ctx context.Context, db *sql.DB, data *ListPageData) error {
 		if err := rows.Scan(&icon.ID, &icon.Path, &icon.Filename, &icon.Extension, &icon.Tags, &icon.Description); err != nil {
 			return err
 		}
-		if len(terms) == 0 {
-			data.Icons = append(data.Icons, icon)
+		v := identify(icon)
+		collections[v.directory] = true
+		if v.resolution != "" {
+			resolutions[v.resolution] = true
+		}
+		if (len(data.Types) > 0 && !slices.Contains(data.Types, icon.Extension)) || !data.accepts(icon, v) {
 			continue
 		}
-		score := rank(icon, terms, compact)
-		if score >= 0 {
-			matches = append(matches, match{icon, score})
-			if score < fuzzyRank {
-				strong++
-			}
+		score := 0
+		if len(terms) > 0 {
+			score = rank(icon, terms, compact)
+		}
+		if score < 0 {
+			continue
+		}
+		matches = append(matches, match{icon, v, score})
+		if score < fuzzyRank {
+			strong++
 		}
 	}
-	if err := rows.Err(); err != nil || len(terms) == 0 {
+	if err := rows.Err(); err != nil {
 		return err
 	}
-	sort.SliceStable(matches, func(i, j int) bool { return matches[i].score < matches[j].score })
-	if strong >= 5 {
-		matches = matches[:strong]
+	for dir := range collections {
+		data.Collections = append(data.Collections, dir)
 	}
-	data.Total = len(matches)
-	start := data.offset()
-	for _, m := range matches[start : start+min(data.PageSize, data.Total-start)] {
-		data.Icons = append(data.Icons, m.icon)
+	for res := range resolutions {
+		data.Resolutions = append(data.Resolutions, res)
+	}
+	slices.Sort(data.Collections)
+	slices.SortFunc(data.Resolutions, compareResolution)
+	if len(terms) > 0 {
+		sort.SliceStable(matches, func(i, j int) bool { return matches[i].score < matches[j].score })
+		if strong >= 5 {
+			matches = matches[:strong]
+		}
+	}
+	data.Files = len(matches)
+	if data.Grouped {
+		tiles := groupMatches(matches)
+		data.Total = len(tiles)
+		start, end := data.bounds()
+		data.Icons = tiles[start:end]
+	} else {
+		data.Total = data.Files
+		start, end := data.bounds()
+		for _, m := range matches[start:end] {
+			data.Icons = append(data.Icons, tile{Icon: m.icon, Variants: []Icon{m.icon}})
+		}
 	}
 	return nil
 }

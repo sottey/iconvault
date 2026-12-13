@@ -30,13 +30,14 @@
 
   let timer, pending;
   let typing = false;
+  let pages = 1;
 
-  async function load(url, append, replace) {
+  async function load(url, append, replace, refresh = false) {
     const controller = new AbortController();
     pending = controller;
     try {
       const response = await fetch(url, {
-        signal: controller.signal, headers: { 'X-Gallery': 'results' }
+        signal: controller.signal, headers: { 'X-Gallery': 'results', 'X-Gallery-Pages': refresh ? pages : 1 }
       });
       if (!response.ok) throw new Error();
       const template = document.createElement('template');
@@ -45,7 +46,15 @@
       const fragment = template.content;
       if (!fragment.querySelector('#grid')) throw new Error();
 
-      if (append) {
+      if (refresh) {
+        const selected = results.querySelector('.tile:focus')?.href;
+        results.replaceChildren(fragment);
+        if (selected) {
+          const tile = [...results.querySelectorAll('.tile')].find(item => item.href === selected);
+          (tile || query).focus({ preventScroll: true });
+        }
+      } else if (append) {
+        pages++;
         const more = results.querySelector('#more');
         const first = fragment.querySelector('.tile');
         const next = fragment.querySelector('#more');
@@ -59,6 +68,7 @@
           else history.pushState(null, '', url);
         }
         results.replaceChildren(fragment);
+        pages = 1;
         window.scrollTo(0, 0);
       }
     } catch {
@@ -81,7 +91,11 @@
     results.setAttribute('aria-busy', 'true');
     all.setAttribute('aria-pressed', !formats.some(input => input.checked));
     const url = new URL(form.action);
-    url.search = new URLSearchParams(new FormData(form));
+    const params = new URLSearchParams(new FormData(form));
+    for (const key of [...params.keys()]) {
+      if (!params.get(key)) params.delete(key);
+    }
+    url.search = params;
     timer = setTimeout(() => {
       load(url, false, typing);
       typing = delay > 0;
@@ -95,7 +109,17 @@
     search();
   };
   form.onchange = event => {
-    if (event.target.matches('[name=type], [name=size]')) search();
+    if (event.target.name && event.target !== query) search();
+  };
+  results.addEventListener('metadata-saved', () => {
+    if (results.hasAttribute('aria-busy') || (!query.value && !form.elements.metadata.value)) return;
+    results.setAttribute('aria-busy', 'true');
+    load(new URL(location.href), false, false, true);
+  });
+  document.querySelector('#reset-filters').onclick = () => {
+    formats.forEach(input => { input.checked = false; });
+    form.querySelectorAll('.facets select').forEach(select => { select.value = ''; });
+    search();
   };
   all.onclick = () => {
     formats.forEach(input => { input.checked = false; });
@@ -107,7 +131,7 @@
     search();
   };
   document.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (document.querySelector('#details').open || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === '/' && event.target !== query) {
       event.preventDefault();
       query.focus();

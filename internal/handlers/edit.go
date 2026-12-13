@@ -61,12 +61,20 @@ func HandleEditPost(db *sql.DB) http.HandlerFunc {
 		description := strings.TrimSpace(r.FormValue("description"))
 
 		update := `UPDATE icons SET tags = ?, description = ? WHERE id = ?`
-		_, err = db.Exec(update, tags, description, id)
+		result, err := db.ExecContext(r.Context(), update, tags, description, id)
 		if err != nil {
 			http.Error(w, "DB error: "+err.Error(), http.StatusInternalServerError)
 			return
 		}
 
+		if n, err := result.RowsAffected(); err == nil && n == 0 {
+			http.NotFound(w, r)
+			return
+		}
+		if r.Header.Get("X-Gallery") == "save" {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 	}
 }
