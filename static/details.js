@@ -9,6 +9,7 @@
   const download = panel.querySelector('#download');
   const variants = panel.querySelector('#variants');
   const form = panel.querySelector('#metadata');
+  const filename = form.elements.filename;
   const tags = form.elements.tags;
   const description = form.elements.description;
   const save = form.querySelector('button');
@@ -18,7 +19,7 @@
   let tile, file, saving = false, changed = false;
 
   function dirty() {
-    return tags.value !== file.dataset.tags || description.value !== file.dataset.description;
+    return filename.value !== file.textContent || tags.value !== file.dataset.tags || description.value !== file.dataset.description;
   }
 
   function canLeave() {
@@ -43,6 +44,8 @@
     image.alt = name;
     image.src = download.href = url;
     download.download = name;
+    filename.value = name;
+    form.elements.original.value = path;
     tags.value = file.dataset.tags;
     description.value = file.dataset.description;
     notice.textContent = '';
@@ -135,25 +138,43 @@
   form.onsubmit = async event => {
     event.preventDefault();
     if (saving || !dirty()) return;
-    saving = tags.readOnly = description.readOnly = save.disabled = true;
+    saving = filename.readOnly = tags.readOnly = description.readOnly = save.disabled = true;
     notice.textContent = 'Saving…';
     try {
       const response = await fetch(file.href, {
         method: 'POST', headers: { 'X-Gallery': 'save' },
         body: new URLSearchParams(new FormData(form))
       });
-      if (response.status !== 204) throw new Error();
+      if (response.status !== 204) {
+        notice.textContent = await response.text() || 'Could not save changes.';
+        return;
+      }
+      filename.value = filename.value.trim();
+      const renamed = filename.value !== file.textContent;
+      if (renamed) {
+        const path = file.dataset.path;
+        file.dataset.path = path.slice(0, path.lastIndexOf('/') + 1) + filename.value;
+        file.textContent = filename.value;
+      }
       file.dataset.tags = tags.value = tags.value.trim();
       file.dataset.description = description.value = description.value.trim();
       if (tile.href === file.href) {
         tile.title = [file.textContent, tags.value, description.value].filter(Boolean).join(' · ');
+      }
+      if (renamed) {
+        show(file);
+        if (tile.href === file.href) {
+          tile.querySelector('img').src = image.src;
+          tile.querySelector('img').alt = file.textContent;
+          tile.querySelector('.filename').textContent = file.textContent;
+        }
       }
       changed = true;
       notice.textContent = 'Changes saved.';
     } catch {
       notice.textContent = 'Could not save changes. Please try again.';
     } finally {
-      saving = tags.readOnly = description.readOnly = false;
+      saving = filename.readOnly = tags.readOnly = description.readOnly = false;
       save.disabled = !dirty();
     }
   };

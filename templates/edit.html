@@ -1,14 +1,18 @@
 {{ define "content" }}
-<h2 class="text-xl font-semibold mb-4">Edit Icon Metadata</h2>
+<h2 class="text-xl font-semibold mb-4">Edit Icon</h2>
 
 <div class="bg-white shadow rounded p-4 space-y-4">
-  <img src="/static/{{ .Path }}" alt="{{ .Filename }}" class="max-h-96 object-contain mx-auto">
+  <img src="{{ staticURL .Path }}" alt="{{ .Filename }}" class="max-h-96 object-contain mx-auto">
 
-  <p class="text-sm font-semibold">Filename: {{ .Filename }}</p>
   <p class="text-sm">Path: {{ .Path }}</p>
   <p class="text-sm">Type: {{ .Extension }}</p>
 
   <form method="post" class="space-y-4">
+    <input type="hidden" name="original" value="{{.Path}}">
+    <div>
+      <label for="filename" class="block text-sm font-medium">Filename (keep the extension)</label>
+      <input id="filename" name="filename" required value="{{.Filename}}" class="w-full border rounded px-3 py-2">
+    </div>
     <div>
       <label class="block text-sm font-medium">Tags (comma-separated)</label>
       <input type="text" name="tags" value="{{ .Tags }}" class="w-full border rounded px-3 py-2">

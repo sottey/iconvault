@@ -2,9 +2,11 @@ package handlers
 
 import (
 	"html/template"
+	"net/url"
 )
 
 var FuncMap = template.FuncMap{
+	"staticURL": func(path string) string { return (&url.URL{Path: "/static/" + path}).EscapedPath() },
 	"inSlice": func(val string, list []string) bool {
 		for _, v := range list {
 			if v == val {

@@ -83,7 +83,8 @@ var ServeCmd = &cobra.Command{
 		// Keep your other routes as before
 		r.Get("/search", handlers.HandleSearch(database))
 		r.Get("/edit/{id}", handlers.HandleEditGet(database))
-		r.Post("/edit/{id}", handlers.HandleEditPost(database))
+		r.Post("/edit/{id}", handlers.HandleEditPost(database, iconsPath))
+		r.Post("/delete", handlers.HandleDelete(database, iconsPath))
 
 		// Start server
 		addr := fmt.Sprintf(":%d", port)

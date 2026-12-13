@@ -67,7 +67,22 @@
       <button class="live" type="button" id="reset-filters">Clear filters</button>
     </div>
   </form>
+  <div class="live selection">
+    <label><input type="checkbox" id="select-loaded"> Select all loaded</label>
+    <span role="status" id="selected-count"></span>
+    <button id="delete-selected" disabled>Delete selected</button>
+  </div>
 </header>
+<dialog id="confirm-delete" aria-labelledby="delete-title">
+  <h2 id="delete-title"></h2>
+  <p>This removes the files from disk and the catalog. This cannot be undone.</p>
+  <ul></ul>
+  <p role="alert"></p>
+  <div class="actions">
+    <button id="cancel-delete" autofocus>Cancel</button>
+    <button id="commit-delete">Delete permanently</button>
+  </div>
+</dialog>
 <main>
   <p id="error" role="alert"></p>
   <div id="results">{{ template "results" . }}</div>
@@ -91,6 +106,9 @@
       <button id="copy-path">Copy path</button>
     </div>
     <form id="metadata">
+      <input type="hidden" name="original">
+      <label for="filename">Filename <small>Keep the extension</small></label>
+      <input name="filename" id="filename" required spellcheck="false">
       <label for="tags">Tags <small>Comma-separated</small></label>
       <input name="tags" id="tags">
       <label for="description">Description</label>
@@ -110,13 +128,14 @@
 <div id="grid">
   {{ range .Icons }}
   <div class="entry">
+    <input class="live pick" type="checkbox" aria-label="Select {{if gt (len .Variants) 1}}all {{len .Variants}} variants of {{.Base}}{{else}}{{.Path}}{{end}}">
     <a class="tile" href="/edit/{{ .ID }}" title="{{.Filename}}{{if .Tags}} · {{.Tags}}{{end}}{{if .Description}} · {{.Description}}{{end}}">
-      <span class="preview"><img src="/static/{{ .Path }}" alt="{{ .Filename }}" loading="lazy"><span class="live">View</span><span class="fallback">Edit</span></span>
+      <span class="preview"><img src="{{ staticURL .Path }}" alt="{{ .Filename }}" loading="lazy"><span class="live">View</span><span class="fallback">Edit</span></span>
       <span class="filename" aria-hidden="true">{{if gt (len .Variants) 1}}{{.Base}}{{else}}{{.Filename}}{{end}}</span>
       {{if gt (len .Variants) 1}}<span class="badge">{{len .Variants}} variants</span>{{end}}
     </a>
     <div class="files fallback" {{if eq (len .Variants) 1}}hidden{{end}}>
-      {{range .Variants}}<a href="/edit/{{.ID}}" data-path="{{.Path}}" data-tags="{{.Tags}}" data-description="{{.Description}}">{{.Filename}}</a>{{end}}
+      {{range .Variants}}<a href="/edit/{{.ID}}" data-id="{{.ID}}" data-path="{{.Path}}" data-tags="{{.Tags}}" data-description="{{.Description}}">{{.Filename}}</a>{{end}}
     </div>
   </div>
   {{ end }}
